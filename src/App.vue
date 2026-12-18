@@ -4,6 +4,7 @@ import HomeScreen from './components/HomeScreen.vue'
 import ReaderScreen from './components/ReaderScreen.vue'
 
 const tg = window.Telegram?.WebApp
+const backButton = tg?.BackButton
 
 const screen = ref('home') // 'home' | 'reader'
 const activeBook = ref(null)
@@ -19,16 +20,16 @@ function goHome() {
 
 watch(screen, (value) => {
   if (value === 'reader') {
-    tg?.BackButton?.show()
+    backButton?.show()
   } else {
-    tg?.BackButton?.hide()
+    backButton?.hide()
   }
 })
 
 onMounted(() => {
   tg?.ready()
   tg?.expand()
-  tg?.BackButton?.onClick(goHome)
+  backButton?.onClick(goHome)
 })
 </script>
 
