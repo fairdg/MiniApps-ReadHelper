@@ -1,6 +1,8 @@
 import { JSDOM } from 'jsdom'
 import { Readability } from '@mozilla/readability'
 
+const CHARSET_SCAN_BYTES = 2048
+
 // fetch().text() всегда декодирует тело как UTF-8, если кодировка не указана
 // в HTTP-заголовке Content-Type — а многие сайты (особенно старые
 // русскоязычные, на windows-1251/koi8-r) объявляют её только через
@@ -21,7 +23,7 @@ export function detectCharset(contentTypeHeader, headBytes) {
 }
 
 export function decodeHtml(buffer, contentTypeHeader) {
-  const charset = detectCharset(contentTypeHeader, buffer.slice(0, 2048))
+  const charset = detectCharset(contentTypeHeader, buffer.slice(0, CHARSET_SCAN_BYTES))
   try {
     return new TextDecoder(charset).decode(buffer)
   } catch {
