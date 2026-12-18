@@ -1,6 +1,7 @@
 <script setup>
 import { ref, watch, toRef } from 'vue'
 import { useBodyScrollLock } from '../lib/bodyScrollLock.js'
+import { clampNotificationsPerDay } from '../lib/notifications.js'
 
 const props = defineProps({
   open: { type: Boolean, default: false },
@@ -47,7 +48,7 @@ function changeFont(delta) {
 }
 
 function changeFrequency(delta) {
-  const next = Math.min(14, Math.max(1, props.notificationsPerDay + delta))
+  const next = clampNotificationsPerDay(props.notificationsPerDay + delta)
   emit('update:notificationsPerDay', next)
 }
 

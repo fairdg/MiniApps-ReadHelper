@@ -4,6 +4,7 @@ import { addBook } from '../lib/api.js'
 import { getTelegramUser } from '../lib/telegramUser.js'
 import { blurOnOutsideTap } from '../lib/tapOutside.js'
 import { useBodyScrollLock } from '../lib/bodyScrollLock.js'
+import { clampNotificationsPerDay } from '../lib/notifications.js'
 import IconAttachment from './icons/IconAttachment.vue'
 
 const props = defineProps({
@@ -24,7 +25,7 @@ const error = ref('')
 const fileName = ref('')
 
 function changeFrequency(delta) {
-  notificationsPerDay.value = Math.min(14, Math.max(1, notificationsPerDay.value + delta))
+  notificationsPerDay.value = clampNotificationsPerDay(notificationsPerDay.value + delta)
 }
 
 function changeTargetWords(delta) {
