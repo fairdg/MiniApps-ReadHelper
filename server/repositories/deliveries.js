@@ -91,9 +91,7 @@ function utcOffsetMinutes(date, timeZone) {
 export function isQuietHours(date, timeZone) {
   const zone = resolveZone(timeZone)
   const hour = localHour(date, zone)
-  return QUIET_START_HOUR > QUIET_END_HOUR
-    ? hour >= QUIET_START_HOUR || hour < QUIET_END_HOUR
-    : hour >= QUIET_START_HOUR && hour < QUIET_END_HOUR
+  return hour >= QUIET_START_HOUR || hour < QUIET_END_HOUR
 }
 
 export function avoidQuietHours(date, timeZone) {
