@@ -24,27 +24,30 @@ function splitByParagraphs(text) {
     .filter(Boolean)
 }
 
-function fallbackChunk(text, targetWords = TARGET_WORDS) {
-  const paragraphs = splitByParagraphs(text)
+function groupByWordCount(fragments, maxWords, separator) {
   const chunks = []
   let current = ''
   let currentWords = 0
 
-  for (const paragraph of paragraphs) {
-    const words = paragraph.split(/\s+/).length
+  for (const fragment of fragments) {
+    const words = countWords(fragment)
 
-    if (currentWords + words > targetWords && current) {
+    if (currentWords + words > maxWords && current) {
       chunks.push(current.trim())
       current = ''
       currentWords = 0
     }
 
-    current += (current ? '\n\n' : '') + paragraph
+    current += (current ? separator : '') + fragment
     currentWords += words
   }
 
   if (current) chunks.push(current.trim())
   return chunks
+}
+
+function fallbackChunk(text, targetWords = TARGET_WORDS) {
+  return groupByWordCount(splitByParagraphs(text), targetWords, '\n\n')
 }
 
 function splitIntoBlocks(text, maxChars = MAX_BLOCK_CHARS) {
@@ -123,23 +126,7 @@ function splitByWordCount(text, maxWords) {
   if (countWords(text) <= maxWords) return [text]
 
   const sentences = text.split(/(?<=[.!?])\s+/)
-  const pieces = []
-  let current = ''
-  let currentWords = 0
-
-  for (const sentence of sentences) {
-    const words = countWords(sentence)
-    if (currentWords + words > maxWords && current) {
-      pieces.push(current.trim())
-      current = ''
-      currentWords = 0
-    }
-    current += (current ? ' ' : '') + sentence
-    currentWords += words
-  }
-
-  if (current) pieces.push(current.trim())
-  return pieces
+  return groupByWordCount(sentences, maxWords, ' ')
 }
 
 // ИИ-дробление (с прошлой правки) намеренно ставит смысловые границы выше
