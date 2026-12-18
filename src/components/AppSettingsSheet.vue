@@ -4,6 +4,9 @@ import IconFeedback from './icons/IconFeedback.vue'
 import { useBodyScrollLock } from '../lib/bodyScrollLock.js'
 import { createProInvoice, getBillingStatus } from '../lib/api.js'
 
+const MAX_BILLING_REFRESH_RETRIES = 4
+const BILLING_REFRESH_DELAY_MS = 700
+
 const props = defineProps({
   open: { type: Boolean, default: false },
 })
@@ -27,9 +30,9 @@ async function loadBilling() {
 
 async function refreshBillingAfterPayment(attempt = 0) {
   await loadBilling()
-  if (billing.value?.hasPro || attempt >= 4) return
+  if (billing.value?.hasPro || attempt >= MAX_BILLING_REFRESH_RETRIES) return
 
-  await new Promise((resolve) => window.setTimeout(resolve, 700))
+  await new Promise((resolve) => window.setTimeout(resolve, BILLING_REFRESH_DELAY_MS))
   return refreshBillingAfterPayment(attempt + 1)
 }
 
