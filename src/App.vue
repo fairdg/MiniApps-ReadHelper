@@ -9,7 +9,7 @@ const backButton = tg?.BackButton
 const screen = ref('home') // 'home' | 'reader'
 const activeBook = ref(null)
 
-function openText(book) {
+function openBookReader(book) {
   activeBook.value = book
   screen.value = 'reader'
 }
@@ -34,6 +34,6 @@ onMounted(() => {
 </script>
 
 <template>
-  <HomeScreen v-if="screen === 'home'" @open-text="openText" />
+  <HomeScreen v-if="screen === 'home'" @open-text="openBookReader" />
   <ReaderScreen v-else :book="activeBook" @back="goHome" />
 </template>
