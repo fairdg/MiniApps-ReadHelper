@@ -2,6 +2,7 @@
 import { ref, computed, onMounted } from 'vue'
 import { listBooks, deleteBook } from '../lib/api.js'
 import { getTelegramUser } from '../lib/telegramUser.js'
+import { triggerLightHaptic } from '../lib/telegramWebApp.js'
 import { isDevMode, setDevMode, isOwner, checkAdmin } from '../lib/devMode.js'
 import { confirmDialog } from '../lib/confirm.js'
 import AdminSheet from './AdminSheet.vue'
@@ -77,7 +78,7 @@ async function load() {
 }
 
 function openAddSheet() {
-  window.Telegram?.WebApp?.HapticFeedback?.impactOccurred('light')
+  triggerLightHaptic()
   addSheetOpen.value = true
 }
 
