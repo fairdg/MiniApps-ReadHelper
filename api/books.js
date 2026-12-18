@@ -59,7 +59,7 @@ function buildReplaceChunksQueries(sql, bookId, chunks) {
   return queries
 }
 
-function findEquivalentPosition(oldChunks, oldPosition, newChunks) {
+function findChunkPositionByReadOffset(oldChunks, oldPosition, newChunks) {
   const readChars = oldChunks
     .slice(0, oldPosition)
     .reduce((sum, chunk) => sum + chunk.content.length, 0)
@@ -242,7 +242,7 @@ async function handleChunkSize(req, res, auth, bookId) {
     const [oldChunks, delivery] = await Promise.all([getChunksForBook(bookId), getDeliveryForBook(bookId)])
     const chunks = await chunkBook(book.source_text, { targetWords: resolvedTargetWords })
     const newPosition = delivery
-      ? findEquivalentPosition(oldChunks, delivery.next_chunk_position, chunks)
+      ? findChunkPositionByReadOffset(oldChunks, delivery.next_chunk_position, chunks)
       : null
     const sql = getDb()
 
