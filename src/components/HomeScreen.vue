@@ -51,7 +51,7 @@ function changeDevMode(value) {
   setDevMode(value)
 }
 
-function bookMeta(book) {
+function bookStatusLabel(book) {
   if (book.status === 'processing') return 'Обрабатывается…'
   if (book.status === 'failed') return 'Не удалось обработать текст'
   if (!book.total_chunks) return 'Нет порций'
@@ -161,7 +161,7 @@ onMounted(load)
           <div class="text-item-icon"><IconDocument /></div>
           <div class="text-item-body">
             <div class="text-item-title">{{ book.title }}</div>
-            <div class="text-item-meta">{{ bookMeta(book) }}</div>
+            <div class="text-item-meta">{{ bookStatusLabel(book) }}</div>
           </div>
           <div class="text-item-progress">
             <div class="progress-bar"><span :style="{ width: bookProgress(book) + '%' }" /></div>
