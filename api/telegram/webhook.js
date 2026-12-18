@@ -17,6 +17,8 @@ import { createDelivery } from '../../server/repositories/deliveries.js'
 
 const CHAT_TEXT_MIN_CHARS = 300
 const CHAT_NOTIFICATIONS_PER_DAY = 4
+const MAX_FIRST_LINE_TITLE_LENGTH = 120
+const FALLBACK_TITLE_LENGTH = 80
 const URL_RE = /https?:\/\/[^\s]+/i
 
 function openAppKeyboard() {
@@ -109,7 +111,9 @@ function deriveTextTitle(text) {
     .map((line) => line.trim())
     .find(Boolean)
 
-  const rawTitle = firstLine && firstLine.length <= 120 ? firstLine : text.trim().slice(0, 80)
+  const rawTitle = firstLine && firstLine.length <= MAX_FIRST_LINE_TITLE_LENGTH
+    ? firstLine
+    : text.trim().slice(0, FALLBACK_TITLE_LENGTH)
   return rawTitle.replace(/\s+/g, ' ').trim() || 'Текст из Telegram'
 }
 
