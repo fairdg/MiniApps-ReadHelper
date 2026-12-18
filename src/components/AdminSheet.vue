@@ -4,7 +4,7 @@ import { useBodyScrollLock } from '../lib/bodyScrollLock.js'
 import {
   addAdmin,
   grantProByUsername,
-  listGrantedProUsers,
+  listProUsers,
   removeAdmin,
   revokePro,
 } from '../lib/api.js'
@@ -40,7 +40,7 @@ async function loadProUsers() {
   if (!props.owner) return
   proError.value = ''
   try {
-    const result = await listGrantedProUsers()
+    const result = await listProUsers()
     proUsers.value = result.users ?? []
   } catch (err) {
     proError.value = err.message

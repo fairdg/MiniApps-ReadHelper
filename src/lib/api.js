@@ -154,7 +154,7 @@ export async function createProInvoice() {
   return parseOrThrow(res)
 }
 
-export async function listGrantedProUsers() {
+export async function listProUsers() {
   const res = await fetch('/api/billing/grants', {
     headers: buildHeaders(),
   })
