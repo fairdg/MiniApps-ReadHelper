@@ -242,26 +242,25 @@ export async function advanceDelivery(delivery, nextPosition, now = new Date()) 
 // nextPosition необязателен: передаём его при завершении книги (последний
 // чанк только что отправлен), чтобы прогресс в UI показывал "всё прочитано",
 // а не застревал на предпоследней порции.
-export async function deactivateDelivery(deliveryOrId, nextPosition) {
+export async function deactivateDelivery(delivery, nextPosition) {
   const sql = getDb()
-  const deliveryId = typeof deliveryOrId === 'object' ? deliveryOrId.id : deliveryOrId
-  const guard = typeof deliveryOrId === 'object' ? claimGuard(deliveryOrId) : null
+  const guard = claimGuard(delivery)
 
   if (guard) {
     if (nextPosition == null) {
       await sql`
         update deliveries
         set is_active = false
-        where id = ${deliveryId}
-          and next_chunk_position = ${deliveryOrId.next_chunk_position}
+        where id = ${delivery.id}
+          and next_chunk_position = ${delivery.next_chunk_position}
           and next_send_at = ${guard.claimedUntil}
       `
     } else {
       await sql`
         update deliveries
         set is_active = false, next_chunk_position = ${nextPosition}
-        where id = ${deliveryId}
-          and next_chunk_position = ${deliveryOrId.next_chunk_position}
+        where id = ${delivery.id}
+          and next_chunk_position = ${delivery.next_chunk_position}
           and next_send_at = ${guard.claimedUntil}
       `
     }
@@ -269,12 +268,12 @@ export async function deactivateDelivery(deliveryOrId, nextPosition) {
   }
 
   if (nextPosition == null) {
-    await sql`update deliveries set is_active = false where id = ${deliveryId}`
+    await sql`update deliveries set is_active = false where id = ${delivery.id}`
   } else {
     await sql`
       update deliveries
       set is_active = false, next_chunk_position = ${nextPosition}
-      where id = ${deliveryId}
+      where id = ${delivery.id}
     `
   }
 }
