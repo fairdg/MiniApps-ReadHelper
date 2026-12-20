@@ -239,6 +239,26 @@ export async function advanceDelivery(delivery, nextPosition, now = new Date()) 
   `
 }
 
+async function deactivateClaimedDelivery(sql, delivery, guard, nextPosition) {
+  if (nextPosition == null) {
+    await sql`
+      update deliveries
+      set is_active = false
+      where id = ${delivery.id}
+        and next_chunk_position = ${delivery.next_chunk_position}
+        and next_send_at = ${guard.claimedUntil}
+    `
+  } else {
+    await sql`
+      update deliveries
+      set is_active = false, next_chunk_position = ${nextPosition}
+      where id = ${delivery.id}
+        and next_chunk_position = ${delivery.next_chunk_position}
+        and next_send_at = ${guard.claimedUntil}
+    `
+  }
+}
+
 // nextPosition необязателен: передаём его при завершении книги (последний
 // чанк только что отправлен), чтобы прогресс в UI показывал "всё прочитано",
 // а не застревал на предпоследней порции.
@@ -247,23 +267,7 @@ export async function deactivateDelivery(delivery, nextPosition) {
   const guard = claimGuard(delivery)
 
   if (guard) {
-    if (nextPosition == null) {
-      await sql`
-        update deliveries
-        set is_active = false
-        where id = ${delivery.id}
-          and next_chunk_position = ${delivery.next_chunk_position}
-          and next_send_at = ${guard.claimedUntil}
-      `
-    } else {
-      await sql`
-        update deliveries
-        set is_active = false, next_chunk_position = ${nextPosition}
-        where id = ${delivery.id}
-          and next_chunk_position = ${delivery.next_chunk_position}
-          and next_send_at = ${guard.claimedUntil}
-      `
-    }
+    await deactivateClaimedDelivery(sql, delivery, guard, nextPosition)
     return
   }
 
