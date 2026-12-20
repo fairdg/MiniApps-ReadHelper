@@ -67,6 +67,23 @@ function splitIntoBlocks(text, maxChars = MAX_BLOCK_CHARS) {
   return blocks
 }
 
+function splitLongParagraph(paragraph, maxChars) {
+  const sentences = paragraph.split(/(?<=[.!?])\s+/)
+  const pieces = []
+  let sentenceChunk = ''
+
+  for (const sentence of sentences) {
+    if (sentenceChunk.length + sentence.length + 1 > maxChars && sentenceChunk) {
+      pieces.push(sentenceChunk.trim())
+      sentenceChunk = ''
+    }
+    sentenceChunk += (sentenceChunk ? ' ' : '') + sentence
+  }
+
+  if (sentenceChunk) pieces.push(sentenceChunk.trim())
+  return pieces
+}
+
 // Жёсткая страховка на случай, если ИИ (или фолбэк) всё равно вернул кусок
 // длиннее лимита Telegram: режем сначала по абзацам, а если и отдельный
 // абзац слишком длинный — по предложениям.
@@ -84,18 +101,7 @@ function splitByLength(text, maxChars) {
         current = ''
       }
 
-      const sentences = paragraph.split(/(?<=[.!?])\s+/)
-      let sentenceChunk = ''
-
-      for (const sentence of sentences) {
-        if (sentenceChunk.length + sentence.length + 1 > maxChars && sentenceChunk) {
-          pieces.push(sentenceChunk.trim())
-          sentenceChunk = ''
-        }
-        sentenceChunk += (sentenceChunk ? ' ' : '') + sentence
-      }
-
-      if (sentenceChunk) pieces.push(sentenceChunk.trim())
+      pieces.push(...splitLongParagraph(paragraph, maxChars))
       continue
     }
 
