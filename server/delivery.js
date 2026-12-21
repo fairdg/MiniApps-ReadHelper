@@ -1,5 +1,10 @@
 import { getChunk, countChunks } from './repositories/chunks.js'
-import { advanceDelivery, deactivateDelivery } from './repositories/deliveries.js'
+import {
+  advanceDelivery,
+  deactivateDelivery,
+  claimDelivery,
+  releaseDeliveryClaim,
+} from './repositories/deliveries.js'
 import { getBookById } from './repositories/books.js'
 import { sendMessage } from './telegram.js'
 
@@ -41,4 +46,24 @@ export async function deliverNextChunk(delivery) {
   }
 
   return { sent: true }
+}
+
+// Ошибка одной доставки не должна останавливать обработку остальных.
+export async function processScheduledDelivery(delivery) {
+  let claimed = null
+  try {
+    claimed = await claimDelivery(delivery)
+    if (!claimed) return { sent: false, failed: false }
+
+    const result = await deliverNextChunk(claimed)
+    return { sent: Boolean(result.sent), failed: false }
+  } catch (err) {
+    if (claimed) {
+      await releaseDeliveryClaim(claimed).catch((releaseErr) => {
+        console.error(`Delivery ${delivery.id} claim release failed:`, releaseErr)
+      })
+    }
+    console.error(`Delivery ${delivery.id} failed:`, err)
+    return { sent: false, failed: true }
+  }
 }
