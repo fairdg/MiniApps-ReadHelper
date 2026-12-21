@@ -10,6 +10,42 @@ export async function createBook({ userId, title, sourceText, targetWords = 120 
   return book
 }
 
+function buildReplaceChunksQueries(sql, bookId, chunks) {
+  const queries = [sql`delete from chunks where book_id = ${bookId}`]
+
+  for (let position = 0; position < chunks.length; position++) {
+    const { chapter = null, content } = chunks[position]
+    queries.push(sql`
+      insert into chunks (book_id, position, content, chapter)
+      values (${bookId}, ${position}, ${content}, ${chapter})
+    `)
+  }
+
+  return queries
+}
+
+// Порции, размер порции и позиция чтения меняются одной транзакцией.
+export async function saveRechunkedBook(bookId, { chunks, targetWords, nextPosition }) {
+  const sql = getDb()
+  await sql.transaction((tx) => {
+    const queries = [
+      ...buildReplaceChunksQueries(tx, bookId, chunks),
+      tx`
+        update books
+        set target_words = ${targetWords},
+            status = 'ready'
+        where id = ${bookId}
+      `,
+    ]
+
+    if (nextPosition != null) {
+      queries.push(tx`update deliveries set next_chunk_position = ${nextPosition} where book_id = ${bookId}`)
+    }
+
+    return queries
+  })
+}
+
 export async function updateTargetWords(bookId, targetWords) {
   const sql = getDb()
   await sql`update books set target_words = ${targetWords} where id = ${bookId}`
