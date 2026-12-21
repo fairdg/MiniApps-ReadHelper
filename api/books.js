@@ -1,6 +1,5 @@
 import { requireAuth } from '../server/auth.js'
 import { isAdmin } from '../server/adminAccess.js'
-import { getDb } from '../server/db.js'
 import { deliverNextChunk } from '../server/delivery.js'
 import { extractArticle } from '../server/articleExtractor.js'
 import { chunkBook, clampTargetWords } from '../server/chunking.js'
@@ -8,6 +7,7 @@ import { normalizeBookText, assertReadableText } from '../server/textClean.js'
 import { assertCanAddBook } from '../server/billing.js'
 import {
   createBook,
+  saveRechunkedBook,
   markBookReady,
   markBookFailed,
   getBookById,
@@ -43,20 +43,6 @@ async function getOwnedBook(auth, bookId) {
   }
 
   return { user, book }
-}
-
-function buildReplaceChunksQueries(sql, bookId, chunks) {
-  const queries = [sql`delete from chunks where book_id = ${bookId}`]
-
-  for (let position = 0; position < chunks.length; position++) {
-    const { chapter = null, content } = chunks[position]
-    queries.push(sql`
-      insert into chunks (book_id, position, content, chapter)
-      values (${bookId}, ${position}, ${content}, ${chapter})
-    `)
-  }
-
-  return queries
 }
 
 function findChunkPositionByReadOffset(oldChunks, oldPosition, newChunks) {
@@ -244,24 +230,10 @@ async function handleChunkSize(req, res, auth, bookId) {
     const newPosition = delivery
       ? findChunkPositionByReadOffset(oldChunks, delivery.next_chunk_position, chunks)
       : null
-    const sql = getDb()
-
-    await sql.transaction((tx) => {
-      const queries = [
-        ...buildReplaceChunksQueries(tx, bookId, chunks),
-        tx`
-          update books
-          set target_words = ${resolvedTargetWords},
-              status = 'ready'
-          where id = ${bookId}
-        `,
-      ]
-
-      if (newPosition != null) {
-        queries.push(tx`update deliveries set next_chunk_position = ${newPosition} where book_id = ${bookId}`)
-      }
-
-      return queries
+    await saveRechunkedBook(bookId, {
+      chunks,
+      targetWords: resolvedTargetWords,
+      nextPosition: newPosition,
     })
 
     res.status(200).json({ targetWords: resolvedTargetWords, chunkCount: chunks.length })
