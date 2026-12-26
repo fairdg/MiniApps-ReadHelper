@@ -1,14 +1,8 @@
 <script setup>
-import { ref, toRef, watch } from 'vue'
+import { toRef } from 'vue'
 import { useBodyScrollLock } from '../lib/bodyScrollLock.js'
-import {
-  addAdmin,
-  grantProByUsername,
-  listProUsers,
-  removeAdmin,
-  revokePro,
-} from '../lib/api.js'
-import { checkAdmin } from '../lib/devMode.js'
+import AdminManagementSection from './AdminManagementSection.vue'
+import ProSubscriptionsSection from './ProSubscriptionsSection.vue'
 
 const props = defineProps({
   open: { type: Boolean, default: false },
@@ -20,101 +14,6 @@ const props = defineProps({
 useBodyScrollLock(toRef(props, 'open'))
 
 const emit = defineEmits(['close', 'update:devMode'])
-
-const admins = ref([])
-const newAdminUsername = ref('')
-const adminError = ref('')
-const adminBusy = ref(false)
-const proUsers = ref([])
-const newProUsername = ref('')
-const proBusy = ref(false)
-const proError = ref('')
-
-async function loadAdmins() {
-  if (!props.owner) return
-  const result = await checkAdmin()
-  admins.value = result.admins ?? []
-}
-
-async function loadProUsers() {
-  if (!props.owner) return
-  proError.value = ''
-  try {
-    const result = await listProUsers()
-    proUsers.value = result.users ?? []
-  } catch (err) {
-    proError.value = err.message
-  }
-}
-
-watch(
-  () => props.open,
-  (isOpen) => {
-    if (!isOpen) return
-    loadAdmins()
-    loadProUsers()
-  },
-)
-
-async function submitAddAdmin() {
-  const username = newAdminUsername.value.trim()
-  if (!username) return
-
-  adminBusy.value = true
-  adminError.value = ''
-  try {
-    await addAdmin(username)
-    newAdminUsername.value = ''
-    await loadAdmins()
-  } catch (err) {
-    adminError.value = err.message
-  } finally {
-    adminBusy.value = false
-  }
-}
-
-async function submitRemoveAdmin(adminEntry) {
-  adminBusy.value = true
-  adminError.value = ''
-  try {
-    await removeAdmin(adminEntry.telegram_id)
-    admins.value = admins.value.filter((a) => a.telegram_id !== adminEntry.telegram_id)
-  } catch (err) {
-    adminError.value = err.message
-  } finally {
-    adminBusy.value = false
-  }
-}
-
-async function submitGrantPro() {
-  const username = newProUsername.value.trim()
-  if (!username) return
-
-  proBusy.value = true
-  proError.value = ''
-  try {
-    await grantProByUsername(username)
-    newProUsername.value = ''
-    await loadProUsers()
-  } catch (err) {
-    proError.value = err.message
-  } finally {
-    proBusy.value = false
-  }
-}
-
-async function submitRevokePro(user) {
-  proBusy.value = true
-  proError.value = ''
-  try {
-    await revokePro(user.telegram_id)
-    proUsers.value = proUsers.value.filter((entry) => entry.telegram_id !== user.telegram_id)
-  } catch (err) {
-    proError.value = err.message
-  } finally {
-    proBusy.value = false
-  }
-}
 </script>
 
 <template>
@@ -150,67 +49,13 @@ async function submitRevokePro(user) {
       </p>
     </template>
 
-    <template v-if="owner">
-      <div class="role-row">
-        <span>Роль</span>
-        <span class="role-badge">Владелец</span>
-      </div>
+    <div v-if="owner" class="role-row">
+      <span>Роль</span>
+      <span class="role-badge">Владелец</span>
+    </div>
 
-      <h3 class="section-title">Подписки Pro</h3>
-
-      <ul v-if="proUsers.length" class="admin-list">
-        <li v-for="user in proUsers" :key="user.telegram_id" class="admin-item">
-          <span>@{{ user.username || user.telegram_id }}</span>
-          <button class="remove-btn" :disabled="proBusy" @click="submitRevokePro(user)">
-            Убрать
-          </button>
-        </li>
-      </ul>
-      <p v-else class="hint">Пока нет вручную выданных Pro-подписок.</p>
-
-      <form class="admin-form" @submit.prevent="submitGrantPro">
-        <input
-          v-model="newProUsername"
-          class="admin-input"
-          type="text"
-          placeholder="username без @"
-        />
-        <button class="add-btn" type="submit" :disabled="proBusy || !newProUsername.trim()">
-          Выдать Pro
-        </button>
-      </form>
-      <p class="hint">
-        Список не включает владельца с автоматическим Pro. Выдать подписку можно только тому, кто
-        уже хоть раз открывал приложение.
-      </p>
-      <p v-if="proError" class="error">{{ proError }}</p>
-
-      <h3 class="section-title">Админы</h3>
-
-      <ul v-if="admins.length" class="admin-list">
-        <li v-for="a in admins" :key="a.telegram_id" class="admin-item">
-          <span>@{{ a.username || a.telegram_id }}</span>
-          <button class="remove-btn" :disabled="adminBusy" @click="submitRemoveAdmin(a)">
-            Убрать
-          </button>
-        </li>
-      </ul>
-      <p v-else class="hint">Пока нет назначенных админов.</p>
-
-      <form class="admin-form" @submit.prevent="submitAddAdmin">
-        <input
-          v-model="newAdminUsername"
-          class="admin-input"
-          type="text"
-          placeholder="username без @"
-        />
-        <button class="add-btn" type="submit" :disabled="adminBusy || !newAdminUsername.trim()">
-          Добавить
-        </button>
-      </form>
-      <p class="hint">Добавить можно только того, кто уже хоть раз открывал это приложение.</p>
-      <p v-if="adminError" class="error">{{ adminError }}</p>
-    </template>
+    <ProSubscriptionsSection :open="open" :owner="owner" />
+    <AdminManagementSection :open="open" :owner="owner" />
   </div>
 </template>
 
@@ -305,85 +150,6 @@ async function submitRevokePro(user) {
   color: var(--hint);
   margin: 4px 0 0;
   line-height: 1.4;
-}
-
-.section-title {
-  font-size: 13px;
-  margin: 18px 0 8px;
-  color: var(--hint);
-  font-weight: 500;
-  text-transform: uppercase;
-  letter-spacing: 0.02em;
-}
-
-.admin-list {
-  list-style: none;
-  margin: 0 0 10px;
-  padding: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-}
-
-.admin-item {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  background: var(--secondary-bg);
-  padding: 8px 12px;
-  border-radius: 10px;
-  font-size: 14px;
-}
-
-.remove-btn {
-  border: none;
-  background: none;
-  color: #e5484d;
-  font-size: 12px;
-  font-weight: 600;
-  padding: 6px 8px;
-  cursor: pointer;
-}
-
-.admin-form {
-  display: flex;
-  gap: 8px;
-  margin-top: 10px;
-}
-
-.admin-input {
-  flex: 1;
-  min-width: 0;
-  border: none;
-  background: var(--secondary-bg);
-  color: var(--text);
-  font-size: 16px;
-  padding: 8px 12px;
-  border-radius: 10px;
-  height: 40px;
-}
-
-.add-btn {
-  flex-shrink: 0;
-  border: none;
-  background: var(--button);
-  color: var(--button-text);
-  font-size: 13px;
-  font-weight: 600;
-  padding: 0 16px;
-  height: 40px;
-  border-radius: 10px;
-  cursor: pointer;
-}
-
-.add-btn:disabled {
-  opacity: 0.5;
-}
-
-.error {
-  color: #e5484d;
-  font-size: 13px;
-  margin: 8px 0 0;
 }
 
 .sheet-backdrop {
