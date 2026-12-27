@@ -41,7 +41,7 @@ function groupByWordCount(fragments, maxWords, separator) {
   return chunks
 }
 
-function fallbackChunk(text, targetWords = DEFAULT_TARGET_WORDS) {
+async function fallbackChunk(text, { targetWords = DEFAULT_TARGET_WORDS } = {}) {
   return groupByWordCount(splitByParagraphs(text), targetWords, '\n\n')
 }
 
@@ -196,7 +196,10 @@ function splitByChapters(text) {
 }
 
 async function chunkText(text, { useAi, targetWords }) {
-  if (!useAi) return enforceMaxChars(renormalizeToTargetWords(fallbackChunk(text, targetWords), targetWords))
+  if (!useAi) {
+    const chunks = await fallbackChunk(text, { targetWords })
+    return enforceMaxChars(renormalizeToTargetWords(chunks, targetWords))
+  }
 
   const blocks = splitIntoBlocks(text)
   const allChunks = []
@@ -206,7 +209,7 @@ async function chunkText(text, { useAi, targetWords }) {
       allChunks.push(...(await aiSplit(block, { targetWords })))
     } catch (err) {
       console.error('Gemini chunking failed for block, falling back:', err)
-      allChunks.push(...fallbackChunk(block, targetWords))
+      allChunks.push(...(await fallbackChunk(block, { targetWords })))
     }
   }
 
