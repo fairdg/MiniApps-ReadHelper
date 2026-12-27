@@ -2,6 +2,7 @@
 import { ref, watch, toRef } from 'vue'
 import { useBodyScrollLock } from '../lib/bodyScrollLock.js'
 import { clampNotificationsPerDay } from '../lib/notifications.js'
+import { TargetWords } from '../../shared/targetWords.js'
 
 const props = defineProps({
   open: { type: Boolean, default: false },
@@ -55,20 +56,20 @@ function changeFrequency(delta) {
 // Смена размера порции пересобирает все чанки и сбрасывает прогресс чтения —
 // в отличие от остальных настроек здесь это не должно применяться на каждый
 // тап степпера, а только по явному подтверждению.
-const pendingTargetWords = ref(props.targetWords)
+const pendingTargetWords = ref(TargetWords.fromFormValue(props.targetWords))
 watch(
   () => props.targetWords,
   (value) => {
-    pendingTargetWords.value = value
+    pendingTargetWords.value = TargetWords.fromFormValue(value)
   },
 )
 
 function changeTargetWords(delta) {
-  pendingTargetWords.value = Math.min(300, Math.max(40, pendingTargetWords.value + delta))
+  pendingTargetWords.value = pendingTargetWords.value.changeBy(delta)
 }
 
 function applyTargetWords() {
-  emit('update:targetWords', pendingTargetWords.value)
+  emit('update:targetWords', pendingTargetWords.value.toNumber())
 }
 </script>
 
@@ -106,14 +107,14 @@ function applyTargetWords() {
     </div>
 
     <div class="setting-row">
-      <span>Размер порции — ~{{ pendingTargetWords }} слов</span>
+      <span>Размер порции — ~{{ pendingTargetWords.toNumber() }} слов</span>
       <div class="stepper">
         <button @click="changeTargetWords(-20)">-</button>
-        <span>{{ pendingTargetWords }}</span>
+        <span>{{ pendingTargetWords.toNumber() }}</span>
         <button @click="changeTargetWords(20)">+</button>
       </div>
     </div>
-    <template v-if="pendingTargetWords !== targetWords">
+    <template v-if="pendingTargetWords.toNumber() !== targetWords">
       <button class="apply-btn" @click="applyTargetWords">Применить</button>
       <p class="apply-hint">Порции пересоберутся заново, текущее место в книге сохранится примерно</p>
     </template>

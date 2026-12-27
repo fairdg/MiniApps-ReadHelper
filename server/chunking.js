@@ -1,20 +1,15 @@
 import { splitIntoChunks as aiSplit } from './gemini.js'
+import { TargetWords, DEFAULT_TARGET_WORDS } from '../shared/targetWords.js'
+
+export { MIN_TARGET_WORDS, MAX_TARGET_WORDS } from '../shared/targetWords.js'
 
 const MAX_BLOCK_CHARS = 6000
-// "Порция как новость" — читается за минуту-две, не разворот текста.
-const TARGET_WORDS = 120
 // Telegram отклоняет сообщения длиннее 4096 символов — берём с запасом,
 // т.к. ИИ иногда игнорирует просьбу дробить и возвращает кусок целиком.
 const TELEGRAM_SAFE_CHARS = 3500
 
-// Границы, в которых пользователь может регулировать размер порции.
-export const MIN_TARGET_WORDS = 40
-export const MAX_TARGET_WORDS = 300
-
-export function clampTargetWords(value, fallback = TARGET_WORDS) {
-  const num = Math.round(Number(value))
-  if (!Number.isFinite(num)) return fallback
-  return Math.min(MAX_TARGET_WORDS, Math.max(MIN_TARGET_WORDS, num))
+export function clampTargetWords(value, fallback = DEFAULT_TARGET_WORDS) {
+  return TargetWords.fromServerInput(value, fallback).toNumber()
 }
 
 function splitByParagraphs(text) {
@@ -46,7 +41,7 @@ function groupByWordCount(fragments, maxWords, separator) {
   return chunks
 }
 
-function fallbackChunk(text, targetWords = TARGET_WORDS) {
+function fallbackChunk(text, targetWords = DEFAULT_TARGET_WORDS) {
   return groupByWordCount(splitByParagraphs(text), targetWords, '\n\n')
 }
 
@@ -223,9 +218,9 @@ async function chunkText(text, { useAi, targetWords }) {
 // границы), при ошибке ИИ на конкретном блоке — откатывается на разбиение по
 // абзацам. Возвращает [{ chapter, content }], chapter === null, если заголовки
 // глав не были обнаружены. targetWords — ориентир размера порции, настраиваемый
-// пользователем (по умолчанию TARGET_WORDS); Gemini и фолбэк уже сами решают,
+// пользователем (по умолчанию DEFAULT_TARGET_WORDS); Gemini и фолбэк уже сами решают,
 // что порция может быть короче/длиннее ориентира ради смысловых границ.
-export async function chunkBook(text, { useAi = true, targetWords = TARGET_WORDS } = {}) {
+export async function chunkBook(text, { useAi = true, targetWords = DEFAULT_TARGET_WORDS } = {}) {
   const chapters = splitByChapters(text)
   const result = []
 

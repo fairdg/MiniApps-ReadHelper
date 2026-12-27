@@ -5,6 +5,7 @@ import { getTelegramUser } from '../lib/telegramUser.js'
 import { blurOnOutsideTap } from '../lib/tapOutside.js'
 import { useBodyScrollLock } from '../lib/bodyScrollLock.js'
 import { clampNotificationsPerDay } from '../lib/notifications.js'
+import { TargetWords } from '../../shared/targetWords.js'
 import IconAttachment from './icons/IconAttachment.vue'
 
 const props = defineProps({
@@ -19,7 +20,7 @@ const title = ref('')
 const text = ref('')
 const url = ref('')
 const notificationsPerDay = ref(4)
-const targetWords = ref(120)
+const targetWords = ref(TargetWords.default())
 const submitting = ref(false)
 const error = ref('')
 const fileName = ref('')
@@ -29,7 +30,7 @@ function changeFrequency(delta) {
 }
 
 function changeTargetWords(delta) {
-  targetWords.value = Math.min(300, Math.max(40, targetWords.value + delta))
+  targetWords.value = targetWords.value.changeBy(delta)
 }
 
 function onFileSelected(event) {
@@ -71,14 +72,14 @@ async function submit() {
       url: hasUrl ? url.value.trim() : undefined,
       notificationsPerDay: notificationsPerDay.value,
       timezone,
-      targetWords: targetWords.value,
+      targetWords: targetWords.value.toNumber(),
     })
     title.value = ''
     text.value = ''
     url.value = ''
     fileName.value = ''
     notificationsPerDay.value = 4
-    targetWords.value = 120
+    targetWords.value = TargetWords.default()
     emit('added')
     emit('close')
   } catch (err) {
@@ -122,10 +123,10 @@ async function submit() {
     </div>
 
     <div class="setting-row">
-      <span>Размер порции — ~{{ targetWords }} слов</span>
+      <span>Размер порции — ~{{ targetWords.toNumber() }} слов</span>
       <div class="stepper">
         <button type="button" @click="changeTargetWords(-20)">-</button>
-        <span>{{ targetWords }}</span>
+        <span>{{ targetWords.toNumber() }}</span>
         <button type="button" @click="changeTargetWords(20)">+</button>
       </div>
     </div>
