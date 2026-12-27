@@ -5,6 +5,7 @@ import { extractArticle } from '../server/articleExtractor.js'
 import { chunkBook, clampTargetWords } from '../server/chunking.js'
 import { normalizeBookText, assertReadableText } from '../server/textClean.js'
 import { assertCanAddBook } from '../server/billing.js'
+import { ReadingPosition } from '../shared/readingPosition.js'
 import {
   createBook,
   saveRechunkedBook,
@@ -174,7 +175,7 @@ async function handleChunks(res, auth, bookId) {
   res.status(200).json({
     book,
     chunks,
-    deliveredCount: delivery?.next_chunk_position ?? 0,
+    deliveredCount: ReadingPosition.fromChunkIndex(delivery?.next_chunk_position ?? 0).toDeliveredCount(),
     notificationsPerDay: notificationsPerDayFromDelivery(delivery),
     deliveryActive: delivery?.is_active ?? false,
   })

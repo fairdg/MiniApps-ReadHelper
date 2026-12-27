@@ -7,6 +7,7 @@ import {
 } from './repositories/deliveries.js'
 import { getBookById } from './repositories/books.js'
 import { sendMessage } from './telegram.js'
+import { ReadingPosition } from '../shared/readingPosition.js'
 
 function escapeHtml(text) {
   return text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
@@ -25,7 +26,8 @@ function buildMessage(bookTitle, position, total, content) {
 // расписание. Общая логика для крона и ручного "отправить сейчас" в
 // режиме разработчика — обе точки входа должны вести себя одинаково.
 export async function deliverNextChunk(delivery) {
-  const chunk = await getChunk(delivery.book_id, delivery.next_chunk_position)
+  const position = ReadingPosition.fromChunkIndex(delivery.next_chunk_position)
+  const chunk = await getChunk(delivery.book_id, position.toChunkIndex())
 
   if (!chunk) {
     await deactivateDelivery(delivery)
@@ -34,10 +36,10 @@ export async function deliverNextChunk(delivery) {
 
   const total = await countChunks(delivery.book_id)
   const book = await getBookById(delivery.book_id)
-  const message = buildMessage(book.title, delivery.next_chunk_position + 1, total, chunk.content)
+  const message = buildMessage(book.title, position.toUserNumber(), total, chunk.content)
   await sendMessage(delivery.telegram_id, message, { parse_mode: 'HTML' })
 
-  const nextPosition = delivery.next_chunk_position + 1
+  const nextPosition = position.afterDelivery().toChunkIndex()
 
   if (nextPosition >= total) {
     await deactivateDelivery(delivery, nextPosition)

@@ -1,4 +1,5 @@
 import { ref, computed, nextTick } from 'vue'
+import { ReadingPosition } from '../../shared/readingPosition.js'
 
 export function useReaderNavigation(chunks, deliveredCount) {
   // Группируем доставленные порции по главам, чтобы в UI они шли отдельными
@@ -20,7 +21,8 @@ export function useReaderNavigation(chunks, deliveredCount) {
       }
     }
 
-    const nextChunk = chunks.value[deliveredCount.value]
+    const nextPosition = ReadingPosition.fromDeliveredCount(deliveredCount.value)
+    const nextChunk = chunks.value[nextPosition.toChunkIndex()]
 
     return sections.map((section, i) => {
       const isLast = i === sections.length - 1
@@ -74,7 +76,7 @@ export function useReaderNavigation(chunks, deliveredCount) {
   // порций в поисках конкретной.
   async function jumpToPortion() {
     jumpError.value = ''
-    const targetPosition = Number(jumpInput.value) - 1
+    const targetPosition = ReadingPosition.fromUserNumber(Number(jumpInput.value)).toChunkIndex()
 
     if (!Number.isInteger(targetPosition) || targetPosition < 0 || targetPosition >= deliveredCount.value) {
       jumpError.value = `Введи номер от 1 до ${deliveredCount.value}`
@@ -93,7 +95,8 @@ export function useReaderNavigation(chunks, deliveredCount) {
 
   async function restoreNavigation() {
     expandedSections.value = new Set([groupedSections.value.length - 1])
-    const lastPosition = chunks.value[deliveredCount.value - 1]?.position
+    const position = ReadingPosition.fromDeliveredCount(deliveredCount.value)
+    const lastPosition = chunks.value[position.lastDeliveredChunkIndex()]?.position
     expandedPortions.value = lastPosition != null ? new Set([lastPosition]) : new Set()
 
     if (lastPosition != null) {
